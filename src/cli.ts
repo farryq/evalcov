@@ -4,12 +4,13 @@ import {
   computeCoverage,
   createDemoData,
   extractToolNames,
+  formatHtml,
   formatMarkdown,
   formatText,
   parseEvalToolRefs,
 } from "./coverage.js";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 
 function printHelp(): void {
   console.log(`evalcov v${VERSION} — AI Agent tool & skill eval coverage analyzer
@@ -19,8 +20,10 @@ Usage:
   evalcov --demo [options]
 
 Options:
-  --format <fmt>       Output format: text | json | markdown (default: text)
+  --format <fmt>       Output format: text | json | markdown | html (default: text)
   --markdown           Shortcut for --format markdown
+  --html               Shortcut for --format html
+  --ignore <list>      Comma-separated tool/skill names to exclude
   --out <file>         Write output to file
   --min-coverage <n>   Exit 1 if coverage % is below n (0..100)
   --fail-on-orphan     Exit 1 if evals reference tools missing from manifest
@@ -31,7 +34,8 @@ Options:
 
 function main(): void {
   const args = process.argv.slice(2);
-  let format: "text" | "json" | "markdown" = "text";
+  let format: "text" | "json" | "markdown" | "html" = "text";
+  let ignore: Set<string> = new Set();
   let outFile: string | undefined;
   let demo = false;
   let minCoverage: number | undefined;
@@ -56,6 +60,14 @@ function main(): void {
       format = "markdown";
       continue;
     }
+    if (a === "--html") {
+      format = "html";
+      continue;
+    }
+    if (a === "--ignore") {
+      ignore = new Set((args[++i] ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+      continue;
+    }
     if (a === "--fail-on-orphan") {
       failOnOrphan = true;
       continue;
@@ -74,8 +86,8 @@ function main(): void {
     }
     if (a === "--format") {
       const next = args[++i];
-      if (next !== "text" && next !== "json" && next !== "markdown") {
-        console.error(`Error: invalid --format "${next}". Use text, json, or markdown.`);
+      if (next !== "text" && next !== "json" && next !== "markdown" && next !== "html") {
+        console.error(`Error: invalid --format "${next}". Use text, json, markdown, or html.`);
         process.exit(2);
       }
       format = next;
@@ -91,7 +103,7 @@ function main(): void {
   let report;
   if (demo) {
     const d = createDemoData();
-    const names = extractToolNames(d.manifest);
+    const names = extractToolNames(d.manifest).filter((n) => !ignore.has(n));
     const { evalCases, refs } = parseEvalToolRefs(d.evals);
     report = computeCoverage(names, evalCases, refs, "tools.json", "evals.jsonl");
   } else {
@@ -101,7 +113,7 @@ function main(): void {
     }
     const [mArg, eArg] = positional;
     try {
-      const names = extractToolNames(JSON.parse(readFileSync(resolve(mArg), "utf8")));
+      const names = extractToolNames(JSON.parse(readFileSync(resolve(mArg), "utf8"))).filter((n) => !ignore.has(n));
       const { evalCases, refs } = parseEvalToolRefs(readFileSync(resolve(eArg), "utf8"));
       report = computeCoverage(names, evalCases, refs, mArg, eArg);
     } catch (err) {
@@ -111,7 +123,13 @@ function main(): void {
   }
 
   const output =
-    format === "json" ? JSON.stringify(report, null, 2) : format === "markdown" ? formatMarkdown(report) : formatText(report);
+    format === "json"
+      ? JSON.stringify(report, null, 2)
+      : format === "markdown"
+        ? formatMarkdown(report)
+        : format === "html"
+          ? formatHtml(report)
+          : formatText(report);
 
   if (outFile) writeFileSync(resolve(outFile), output + "\n", "utf8");
   else console.log(output);

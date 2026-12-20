@@ -197,3 +197,54 @@ export function formatMarkdown(r: CoverageReport): string {
   }
   return lines.join("\n");
 }
+
+export function formatHtml(r: CoverageReport): string {
+  const s = r.summary;
+  const esc = (v: string) =>
+    v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const pctColor = s.coveragePct >= 80 ? "#22c55e" : s.coveragePct >= 50 ? "#f59e0b" : "#ef4444";
+  const rows = r.tools
+    .map(
+      (t) =>
+        `<tr><td><code>${esc(t.name)}</code></td><td>${t.hits}</td><td><span style="color:${t.covered ? "#22c55e" : "#ef4444"};font-weight:600">${t.covered ? "COVERED" : "MISSING"}</span></td></tr>`
+    )
+    .join("\n");
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>evalcov Report</title>
+<style>
+  body { margin:0; font-family:ui-sans-serif,system-ui,-apple-system,sans-serif; background:#0b1120; color:#e2e8f0; padding:32px; }
+  .wrap { max-width:960px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  .sub { color:#94a3b8; margin-bottom:24px; font-size:14px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:24px; }
+  .card { background:#111827; border:1px solid #1e293b; border-radius:10px; padding:14px 16px; }
+  .card .k { font-size:12px; color:#94a3b8; text-transform:uppercase; }
+  .card .v { font-size:24px; font-weight:700; margin-top:4px; }
+  table { width:100%; border-collapse:collapse; background:#111827; border:1px solid #1e293b; border-radius:10px; overflow:hidden; font-size:13px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid #1e293b; }
+  th { background:#0f172a; color:#94a3b8; }
+  code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; background:#1e293b; padding:2px 5px; border-radius:4px; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>evalcov Tool Coverage Report</h1>
+  <div class="sub"><code>${esc(r.manifestLabel)}</code> vs <code>${esc(r.evalsLabel)}</code></div>
+  <div class="cards">
+    <div class="card"><div class="k">Coverage</div><div class="v" style="color:${pctColor}">${s.coveragePct}%</div></div>
+    <div class="card"><div class="k">Covered</div><div class="v">${s.covered}/${s.totalTools}</div></div>
+    <div class="card"><div class="k">Uncovered</div><div class="v" style="color:#ef4444">${s.uncovered}</div></div>
+    <div class="card"><div class="k">Eval Cases</div><div class="v">${s.evalCases}</div></div>
+    <div class="card"><div class="k">Orphans</div><div class="v" style="color:#f59e0b">${s.orphanRefs}</div></div>
+  </div>
+  <table>
+    <thead><tr><th>Tool / Skill</th><th>Eval Hits</th><th>Status</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+</div>
+</body>
+</html>`;
+}

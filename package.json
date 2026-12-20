@@ -1,6 +1,6 @@
 {
   "name": "@farryq/evalcov",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency AI Agent tool & skill eval coverage analyzer — checks MCP tools/list or A2A agent.json against eval suites for uncovered tools, orphan tests & CI coverage gates.",
   "type": "module",
   "license": "MIT",

@@ -6,8 +6,9 @@ Zero-dependency AI Agent tool & skill eval coverage analyzer. Checks MCP `tools/
 
 ```bash
 npx @farryq/evalcov --demo
-npx @farryq/evalcov tools.json evals.jsonl --min-coverage 80 --fail-on-orphan
+npx @farryq/evalcov tools.json evals.jsonl --min-coverage 80 --fail-on-orphan --ignore deprecated_tool
 npx @farryq/evalcov .well-known/agent.json evals.jsonl --markdown --out evalcov.md
+npx @farryq/evalcov tools.json evals.jsonl --html --out evalcov.html
 ```
 
 ## GitHub Actions

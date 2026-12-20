@@ -5,5 +5,6 @@ export {
   createDemoData,
   formatText,
   formatMarkdown,
+  formatHtml,
   type CoverageReport,
 } from "./coverage.js";
