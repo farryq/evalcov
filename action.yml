@@ -1,0 +1,51 @@
+name: "evalcov — AI Agent Tool Eval Coverage"
+description: "Check what percentage of your MCP tools or A2A skills are covered by your evaluation suite."
+author: "farryq"
+branding:
+  icon: "check-circle"
+  color: "green"
+
+inputs:
+  manifest:
+    description: "Path to MCP tools/list JSON or A2A agent.json"
+    required: true
+  evals:
+    description: "Path to eval suite JSON or JSONL file"
+    required: true
+  min-coverage:
+    description: "Minimum required tool coverage percentage (0-100)"
+    required: false
+    default: "80"
+  markdown-summary:
+    description: "Append Markdown report to GITHUB_STEP_SUMMARY (true/false)"
+    required: false
+    default: "true"
+
+outputs:
+  coverage-pct:
+    description: "Measured tool/skill eval coverage percentage"
+    value: ${{ steps.run.outputs.coverage_pct }}
+  uncovered-count:
+    description: "Number of uncovered tools/skills"
+    value: ${{ steps.run.outputs.uncovered_count }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run evalcov
+      id: run
+      shell: bash
+      run: |
+        set +e
+        JSON_OUT=$(npx -y @farryq/evalcov "${{ inputs.manifest }}" "${{ inputs.evals }}" --min-coverage "${{ inputs.min-coverage }}" --format json)
+        EXIT_CODE=$?
+        PCT=$(echo "$JSON_OUT" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.summary.coveragePct);")
+        UNC=$(echo "$JSON_OUT" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.summary.uncovered);")
+        echo "coverage_pct=$PCT" >> "$GITHUB_OUTPUT"
+        echo "uncovered_count=$UNC" >> "$GITHUB_OUTPUT"
+
+        if [ "${{ inputs.markdown-summary }}" = "true" ]; then
+          npx -y @farryq/evalcov "${{ inputs.manifest }}" "${{ inputs.evals }}" --format markdown >> "$GITHUB_STEP_SUMMARY" || true
+        fi
+
+        exit $EXIT_CODE
